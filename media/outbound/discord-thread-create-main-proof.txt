@@ -1,0 +1,73 @@
+REPRODUCED ON MAIN: queued Discord thread-create initial text is posted twice
+
+Main: 9744c615170682db39aeb0245dc72401f316bfda
+Issue: https://github.com/openclaw/openclaw/issues/214625
+Assignee verified live: daniel-lxs
+Test: extensions/discord/src/actions/thread-create-queued-delivery.integration.test.ts
+Command: node scripts/run-vitest.mjs extensions/discord/src/actions/thread-create-queued-delivery.integration.test.ts --maxWorkers=1
+Runner: AWS Crabbox; run_dd356d6c14e5e55802a3adcfa3d69ff3
+Test started: 2026-12-07 07:54:42 UTC
+Test body: 6.673 seconds; Vitest total: 66.12 seconds
+
+Boundary exercised
+Real message tool, shipped Discord action adapter, loopback HTTP transport,
+real active-thread adoption registry, normal embedded receipt capture,
+createFollowupPayloadPreparer on the original parent route, and the shipped
+adopted-thread resolver and outbound transport. The Gateway RPC hop is selected
+in-process for this focused integration. No model, provider hold, full Gateway,
+queue-scheduler lifecycle, or hosted Discord is claimed.
+
+Action
+message(action="thread-create", channel="discord",
+  target="channel:123456789012345678", messageId="223456789012345678",
+  threadName="Results", message="Results are ready")
+Repeated queued final: Results are ready
+
+Actual initial receipt
+{
+  "ok": true,
+  "thread": {"id":"623456789012345678","type":11,"parent_id":"123456789012345678","message_count":0},
+  "threadSnapshot":"creation",
+  "initialMessageDelivery": {
+    "status":"delivered",
+    "starterMessageDelivered":false,
+    "deliveredChunkCount":1,
+    "deliveredMessageIds":["723456789012345678"],
+    "totalChunkCount":1
+  }
+}
+
+Actual recorded delivery evidence
+sentTexts: []
+sentTargets: [{"tool":"message","provider":"discord","to":"channel:123456789012345678","threadImplicit":true}]
+queuedFinalCount: 1
+
+Accepted thread copies
+1. id=723456789012345678 channelId=623456789012345678 text="Results are ready"
+2. id=723456789012345679 channelId=623456789012345678 text="Results are ready"
+
+Actual assertion
+Expected one accepted copy. Received two.
+AssertionError: expected [ …(2) ] to have a length of 1 but got 2
+Test Files: 1 failed (1)
+Tests: 1 failed (1)
+END integration-main 1
+
+This failure is the requested duplicate, not a setup error.
+The earlier full-Gateway attempts were inconclusive and are not used as proof.
+
+History
+The original confirmed-initial-delivery change intended to avoid duplicate
+retries. The later queued-reply evidence mechanism was also intended to prevent
+repeating delivered answers. No deliberate duplicate behavior was found.
+
+Cleanup
+Baseline box cbx_509655800a70 confirmed released:
+released lease=cbx_509655800a70 server=i-0439b197ffe835e49
+END integration-main-cleanup 0
+
+Fix status
+A small patch now normalizes the first fully confirmed initial-message ID into
+the existing messageId field and records initial text through the existing
+host delivery-evidence path. Its green verification is pending. No PR is yet
+claimed ready. No merge is authorized.
