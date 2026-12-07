@@ -35,6 +35,8 @@ Forum parents do not accept Discord components. If you need components, send to 
 
 When `thread-create` successfully sends all initial content, its result reports confirmed message
 IDs and chunk counts in `initialMessageDelivery` with `status: "delivered"`.
+The first confirmed initial-message ID is also returned as `messageId`; empty
+and partially delivered thread creation do not report this complete-delivery field.
 `threadSnapshot: "creation"` means the returned `thread` fields describe creation
 time; do not retry content based on `message_count` or `last_message_id`.
 Empty standalone threads have no initial-delivery receipt. Partial failures

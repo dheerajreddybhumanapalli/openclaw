@@ -226,7 +226,13 @@ export async function handleDiscordMessageSendAction(ctx: DiscordMessagingAction
         return jsonResult({
           ok: true,
           thread,
-          ...(initialMessageDelivery ? { threadSnapshot: "creation", initialMessageDelivery } : {}),
+          ...(initialMessageDelivery
+            ? {
+                threadSnapshot: "creation",
+                initialMessageDelivery,
+                messageId: initialMessageDelivery.deliveredMessageIds[0],
+              }
+            : {}),
         });
       } catch (error) {
         if (error instanceof DiscordThreadInitialMessageError) {

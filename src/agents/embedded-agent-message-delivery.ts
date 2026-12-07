@@ -27,6 +27,7 @@ import {
 } from "./embedded-agent-messaging-evidence.js";
 import { MAX_MESSAGING_HISTORY_ENTRIES } from "./embedded-agent-messaging-history.js";
 import { normalizeMessageDeliveryStatus } from "./embedded-agent-messaging-status.js";
+import { isMessageToolConversationCreateActionName } from "./embedded-agent-messaging.js";
 import type { AgentToolResult } from "./runtime/index.js";
 import { markFinalSourceReplyResult } from "./tool-source-reply-completion.js";
 
@@ -98,6 +99,7 @@ export type EmbeddedMessageDeliveryFact = {
 export function recordSourceReplySettlement({
   result,
   delivery,
+  requestedText,
   currentSourceReply,
   final,
   operation,
@@ -105,6 +107,7 @@ export function recordSourceReplySettlement({
 }: {
   result: MessageActionResult;
   delivery: (EmbeddedMessageDeliveryFact & MessagingToolEvidence) | undefined;
+  requestedText?: string;
   currentSourceReply: boolean;
   final: boolean | undefined;
   operation: ReplyOperation | undefined;
@@ -122,7 +125,18 @@ export function recordSourceReplySettlement({
       result.toolResult,
     );
   }
-  if (!currentSourceReply || delivery?.status !== "settled" || delivery.partialDelivery) {
+  if (delivery?.status !== "settled" || delivery.partialDelivery) {
+    return;
+  }
+  // A confirmed starter is a text delivery even when creation is not a final source reply.
+  if (
+    isMessageToolConversationCreateActionName(result.action) &&
+    delivery.primaryPlatformMessageId &&
+    requestedText?.trim()
+  ) {
+    delivery[deliveredMessageTextKey] = requestedText;
+  }
+  if (!currentSourceReply) {
     return;
   }
   if (final !== false) {
@@ -460,7 +474,12 @@ export function projectEmbeddedMessageDeliveryFact(
     ? undefined
     : projectPluginMessageDeliveryFact(result.payload);
   const partialDelivery = payloadDelivery?.partialDelivery ? payloadDelivery : undefined;
-  if (currentSourceReply && result.handledBy === "plugin") {
+  if (
+    result.handledBy === "plugin" &&
+    (currentSourceReply ||
+      (isMessageToolConversationCreateActionName(result.action) &&
+        payloadDelivery?.primaryPlatformMessageId))
+  ) {
     return result.dryRun ? { status: "dryRun", ...EMPTY_DELIVERY_FACT } : payloadDelivery;
   }
   if (result.kind === "send") {

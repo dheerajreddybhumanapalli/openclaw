@@ -278,6 +278,7 @@ describe("Discord action message bodies", () => {
       ok: true,
       threadSnapshot: "creation",
       thread: { id: threadId },
+      messageId: threadMessageIds[0],
       initialMessageDelivery: {
         status: "delivered",
         starterMessageDelivered: type !== 0,
@@ -292,6 +293,7 @@ describe("Discord action message bodies", () => {
     const result = await createThread();
     expect(threadMessageIds).toEqual([]);
     expect(result.details).not.toHaveProperty("initialMessageDelivery");
+    expect(result.details).not.toHaveProperty("messageId");
     expect(writes()).toHaveLength(1);
   });
 

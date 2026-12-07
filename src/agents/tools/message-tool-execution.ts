@@ -701,6 +701,8 @@ function* createMessageToolSteps(
           embeddedMessageDelivery.recordSourceReplySettlement({
             result,
             delivery: messageDelivery,
+            requestedText:
+              typeof actionParams.message === "string" ? actionParams.message : undefined,
             currentSourceReply,
             final: sourceReplyFinal,
             operation: sourceReplyOperation,
